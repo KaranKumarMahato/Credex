@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getReport } from "@/lib/storage";
 
+export const runtime = "nodejs";
 export const alt = "LLM cost report";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -8,9 +9,10 @@ export const contentType = "image/png";
 export default async function OG({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const report = await getReport(id);
-  const savings = report ? report.savingsMonthly : 0;
-  const current = report ? report.currentMonthlyCost : 0;
-  return new ImageResponse(
+  const savings = report ? Math.round(report.savingsMonthly).toLocaleString() : "0";
+  const current = report ? Math.round(report.currentMonthlyCost).toLocaleString() : "0";
+
+  const image = new ImageResponse(
     (
       <div
         style={{
@@ -19,22 +21,33 @@ export default async function OG({ params }: { params: Promise<{ id: string }> }
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
-          padding: 60,
-          background: "linear-gradient(135deg,#0f172a,#1e293b)",
-          color: "white",
-          fontFamily: "sans-serif",
+          padding: "60px",
+          background: "linear-gradient(135deg, #0f172a, #1e293b)",
+          color: "#ffffff",
         }}
       >
-        <div style={{ fontSize: 28, opacity: 0.7 }}>Meterline LLM Cost Optimizer</div>
-        <div style={{ fontSize: 72, fontWeight: 800, marginTop: 20 }}>
-          Save ${Math.round(savings).toLocaleString()}/month
+        <div style={{ display: "flex", fontSize: 28, color: "#cbd5e1" }}>
+          Meterline LLM Cost Optimizer
         </div>
-        <div style={{ fontSize: 32, marginTop: 16, opacity: 0.8 }}>
-          Current spend ${Math.round(current).toLocaleString()}/mo → optimised
+        <div style={{ display: "flex", fontSize: 72, fontWeight: 800, marginTop: 20 }}>
+          {`Save $${savings}/month`}
         </div>
-        <div style={{ fontSize: 24, marginTop: 40, opacity: 0.6 }}>meterline.app</div>
+        <div style={{ display: "flex", fontSize: 32, marginTop: 16, color: "#e2e8f0" }}>
+          {`Current spend $${current}/mo -> optimised`}
+        </div>
+        <div style={{ display: "flex", fontSize: 24, marginTop: 40, color: "#94a3b8" }}>
+          meterline.app
+        </div>
       </div>
     ),
-    size
+    { ...size }
   );
+
+  const buffer = await image.arrayBuffer();
+  return new Response(buffer, {
+    headers: {
+      "Content-Type": "image/png",
+      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+    },
+  });
 }
